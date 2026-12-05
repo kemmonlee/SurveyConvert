@@ -11,12 +11,10 @@ struct SurveyUnit: Identifiable, Hashable {
     let name: String
     let symbol: String
     let category: MeasureCategory
-    /// Conversion factor to base unit (US Survey Feet for length, Square US Survey Feet for area)
     let toBaseFactor: Double
 }
 
 enum SurveyUnitsData {
-    // Base length = 1 US Survey Foot (1200/3937 meters)
     static let lengthUnits: [SurveyUnit] = [
         SurveyUnit(name: "US Survey Feet", symbol: "ft (US)", category: .length, toBaseFactor: 1.0),
         SurveyUnit(name: "International Feet", symbol: "ft (Intl)", category: .length, toBaseFactor: 0.999998),
@@ -35,7 +33,6 @@ enum SurveyUnitsData {
         SurveyUnit(name: "Kilometers", symbol: "km", category: .length, toBaseFactor: 3937000.0 / 1200.0)
     ]
 
-    // Base area = 1 Square US Survey Foot
     static let areaUnits: [SurveyUnit] = [
         SurveyUnit(name: "Acres", symbol: "ac", category: .area, toBaseFactor: 43560.0),
         SurveyUnit(name: "Square Feet (US)", symbol: "sq ft", category: .area, toBaseFactor: 1.0),
@@ -61,7 +58,7 @@ struct SurveyConvertApp: App {
 struct ConverterMainView: View {
     @State private var category: MeasureCategory = .length
     @State private var inputText: String = "1"
-    @State private var selectedUnit: SurveyUnit = SurveyUnitsData.lengthUnits[2] // Default: Rods
+    @State private var selectedUnit: SurveyUnit = SurveyUnitsData.lengthUnits[2]
     @State private var showAbout = false
     @State private var copiedUnitName: String?
     @FocusState private var inputFocused: Bool
@@ -81,7 +78,6 @@ struct ConverterMainView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Top Control Card
                 VStack(spacing: 14) {
                     Picker("Category", selection: $category) {
                         ForEach(MeasureCategory.allCases) { cat in
@@ -124,17 +120,13 @@ struct ConverterMainView: View {
                 .padding()
                 .background(Color(.secondarySystemBackground))
 
-                // Conversions List
                 List(activeUnits) { unit in
                     let converted = baseValue / unit.toBaseFactor
                     let formatted = formatNumber(converted)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(unit.name)
-                                .font(.headline)
-                            Text(unit.symbol)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                            Text(unit.name).font(.headline)
+                            Text(unit.symbol).font(.caption).foregroundColor(.secondary)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
@@ -142,9 +134,7 @@ struct ConverterMainView: View {
                                 .font(.system(.title3, design: .monospaced).bold())
                                 .foregroundColor(unit == selectedUnit ? .blue : .primary)
                             if copiedUnitName == unit.name {
-                                Text("Copied!")
-                                    .font(.caption2.bold())
-                                    .foregroundColor(.green)
+                                Text("Copied!").font(.caption2.bold()).foregroundColor(.green)
                             }
                         }
                     }
@@ -201,9 +191,7 @@ struct AboutKAKView: View {
                     .shadow(radius: 6)
                     .padding(.top, 24)
 
-                Text("Survey Unit Converter")
-                    .font(.title2.bold())
-
+                Text("Survey Unit Converter").font(.title2.bold())
                 Text("Precision conversions for US Survey, Gunter's Chain, Rod/Pole/Perch, and Texas Vara measurements.")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
@@ -213,15 +201,18 @@ struct AboutKAKView: View {
                 Divider().padding(.vertical, 8)
 
                 VStack(spacing: 4) {
-                    Text("Developed by")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    Text("KAK LABS DESIGN LLC")
-                        .font(.headline.bold())
-                        .foregroundColor(.primary)
+                    Text("Developed by").font(.caption).foregroundColor(.secondary)
+                    Text("KAK LABS DESIGN LLC").font(.headline.bold())
                 }
-
                 Spacer()
             }
             .navigationTitle("About")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+}
