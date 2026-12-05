@@ -1,0 +1,74 @@
+workflows:
+  native-ios-surveyconvert:
+    name: SurveyConvert iOS & iPadOS (Unsigned IPA)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Prepare KAK Labs App Icon & In-App Logo Asset
+        script: |
+          pip3 install pillow
+          python3 - << 'EOF'
+          import os, json
+          from PIL import Image
+
+          # 1. AppIcon (1024x1024 RGB without alpha for Apple)
+          icon_dir = "Assets.xcassets/AppIcon.appiconset"
+          os.makedirs(icon_dir, exist_ok=True)
+
+          img = Image.open("logo.png").convert("RGBA")
+          bg = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
+          img_resized = img.resize((920, 920), Image.Resampling.LANCZOS)
+          bg.paste(img_resized, (52, 52), img_resized)
+          bg.convert("RGB").save(f"{icon_dir}/icon_1024.png")
+
+          with open(f"{icon_dir}/Contents.json", "w") as f:
+              json.dump({
+                  "images": [{
+                      "filename": "icon_1024.png",
+                      "idiom": "universal",
+                      "platform": "ios",
+                      "size": "1024x1024"
+                  }],
+                  "info": {"author": "xcode", "version": 1}
+              }, f, indent=2)
+
+          # 2. In-App Logo ImageSet
+          logo_dir = "Assets.xcassets/KAKLogo.imageset"
+          os.makedirs(logo_dir, exist_ok=True)
+          img.resize((600, 600), Image.Resampling.LANCZOS).save(f"{logo_dir}/kak_logo.png")
+
+          with open(f"{logo_dir}/Contents.json", "w") as f:
+              json.dump({
+                  "images": [{
+                      "filename": "kak_logo.png",
+                      "idiom": "universal"
+                  }],
+                  "info": {"author": "xcode", "version": 1}
+              }, f, indent=2)
+          EOF
+      - name: Generate Native Xcode Project
+        script: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build Unsigned Native App
+        script: |
+          xcodebuild \
+            -project SurveyConvert.xcodeproj \
+            -scheme SurveyConvert \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package into Unsigned IPA for Sideloadly
+        script: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/SurveyConvert.app Payload/
+          zip -r SurveyConvert.ipa Payload
+    artifacts:
+      - SurveyConvert.ipa
+      - /tmp/xcodebuild_logs/*.log
