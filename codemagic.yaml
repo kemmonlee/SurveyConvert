@@ -6,22 +6,51 @@ workflows:
     environment:
       xcode: latest
     scripts:
-      - name: Prepare KAK Labs App Icon & In-App Logo Asset
+      - name: Prepare Conversion App Icon & KAK In-App Logo
         script: |
           pip3 install pillow
           python3 - << 'EOF'
           import os, json
-          from PIL import Image
+          from PIL import Image, ImageDraw
 
-          # 1. AppIcon (1024x1024 RGB without alpha for Apple)
+          # 1. Conversion-Themed AppIcon (1024x1024 RGB, Navy & Teal palette)
           icon_dir = "Assets.xcassets/AppIcon.appiconset"
           os.makedirs(icon_dir, exist_ok=True)
 
-          img = Image.open("logo.png").convert("RGBA")
-          bg = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
-          img_resized = img.resize((920, 920), Image.Resampling.LANCZOS)
-          bg.paste(img_resized, (52, 52), img_resized)
-          bg.convert("RGB").save(f"{icon_dir}/icon_1024.png")
+          size = 1024
+          navy = (10, 36, 99)
+          teal = (0, 168, 181)
+          white = (248, 250, 252)
+
+          icon = Image.new("RGB", (size, size), navy)
+          draw = ImageDraw.Draw(icon)
+
+          # Subtle rounded frame accent
+          draw.rounded_rectangle([64, 64, 960, 960], radius=180, outline=teal, width=16)
+
+          # Top Surveying Ruler Bar (with tick marks)
+          draw.rounded_rectangle([180, 220, 844, 340], radius=24, fill=white)
+          for i in range(9):
+              x = 230 + i * 70
+              tick_h = 65 if i % 2 == 0 else 40
+              draw.line([(x, 220), (x, 220 + tick_h)], fill=navy, width=10)
+
+          # Bidirectional Conversion Arrows (Center)
+          # Top Right-Pointing Arrow (Teal)
+          draw.rectangle([240, 445, 680, 495], fill=teal)
+          draw.polygon([(680, 405), (810, 470), (680, 535)], fill=teal)
+
+          # Bottom Left-Pointing Arrow (White)
+          draw.rectangle([344, 575, 784, 625], fill=white)
+          draw.polygon([(344, 535), (214, 600), (344, 665)], fill=white)
+
+          # Bottom Land Plot / Chain Grid Bar (Teal with survey pins)
+          draw.rounded_rectangle([180, 725, 844, 815], radius=20, outline=teal, width=12)
+          for cx in (240, 512, 784):
+              draw.ellipse([cx - 26, 744, cx + 26, 796], fill=teal)
+              draw.ellipse([cx - 10, 760, cx + 10, 780], fill=navy)
+
+          icon.save(f"{icon_dir}/icon_1024.png")
 
           with open(f"{icon_dir}/Contents.json", "w") as f:
               json.dump({
@@ -34,10 +63,11 @@ workflows:
                   "info": {"author": "xcode", "version": 1}
               }, f, indent=2)
 
-          # 2. In-App Logo ImageSet
+          # 2. In-App KAK Labs Logo ImageSet (from uploaded logo.png)
           logo_dir = "Assets.xcassets/KAKLogo.imageset"
           os.makedirs(logo_dir, exist_ok=True)
-          img.resize((600, 600), Image.Resampling.LANCZOS).save(f"{logo_dir}/kak_logo.png")
+          kak_img = Image.open("logo.png").convert("RGBA")
+          kak_img.resize((600, 600), Image.Resampling.LANCZOS).save(f"{logo_dir}/kak_logo.png")
 
           with open(f"{logo_dir}/Contents.json", "w") as f:
               json.dump({
